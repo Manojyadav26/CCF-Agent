@@ -48,6 +48,7 @@ Rules:
 - Use only the table and columns above.
 - If the question asks for most / top / least, return up to 5 rows and include the count column.
 - Return ONLY the SQL, no explanation, no markdown.
+- If the question is not about this ticket data (for example a greeting like Hi), return exactly: NOT_A_DATA_QUESTION
 
 Question: {question}"""
     sql = call_gemini(prompt).strip()

@@ -16,7 +16,9 @@ def get_answer(question):
     try:
         sql = question_to_sql(question)
         turn["sql"] = sql
-        if not is_safe(sql):
+        if sql.strip() == "NOT_A_DATA_QUESTION":
+            turn["not_data"] = True
+        elif not is_safe(sql):
             turn["blocked"] = True
         else:
             df = run_sql(sql)
@@ -30,6 +32,9 @@ def get_answer(question):
 
 def show_answer(turn, idx):
     if "error" in turn:
+        if turn.get("not_data"):
+         st.info("I am answerr only about CCF Data. Try It: Which process has the most High severity CCFs?")
+        return
         st.error(turn["error"])
         return
     st.markdown("**1. AI ne yeh SQL likhi**")
