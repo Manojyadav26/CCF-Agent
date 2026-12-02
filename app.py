@@ -5,7 +5,18 @@ from agent import question_to_sql, is_safe, run_sql, explain_result
 
 st.set_page_config(page_title="CCF Root Cause Agent", page_icon="🔎")
 st.title("🔎 CCF Root Cause Analysis Agent")
-st.caption("English ya Hinglish mein sawaal poochho. (Data synthetic hai.)")
+st.caption(
+    "Ask questions about back-office error tickets (CCFs) in plain English. "
+    "The dataset is synthetic."
+)
+
+with st.expander("Example questions"):
+    st.markdown(
+        "- Which process has the most High severity CCFs?\n"
+        "- Which root cause is most common for High severity tickets?\n"
+        "- How many open tickets are there in each city?\n"
+        "- What is the average resolution time by process?"
+    )
 
 if "history" not in st.session_state:
     st.session_state.history = []
@@ -26,27 +37,30 @@ def get_answer(question):
             if not df.empty:
                 turn["insight"] = explain_result(question, df)
     except Exception as e:
-        turn["error"] = f"Kuch gadbad hui: {e}"
+        turn["error"] = f"Something went wrong: {e}"
     return turn
 
 
 def show_answer(turn, idx):
     if "error" in turn:
-        if turn.get("not_data"):
-         st.info("I am answerr only about CCF Data. Try It: Which process has the most High severity CCFs?")
-        return
         st.error(turn["error"])
         return
-    st.markdown("**1. AI ne yeh SQL likhi**")
+    if turn.get("not_data"):
+        st.info(
+            "I answer questions about the CCF ticket data. "
+            "Try: Which process has the most High severity CCFs?"
+        )
+        return
+    st.markdown("**1. SQL written by the AI**")
     st.code(turn["sql"], language="sql")
     if turn.get("blocked"):
-        st.error("Safety check fail: sirf SELECT allowed hai.")
+        st.error("Safety check failed: only SELECT queries are allowed.")
         return
     df = turn["df"]
     st.markdown("**2. Result**")
     st.dataframe(df)
     if df.empty:
-        st.warning("Koi data nahi mila.")
+        st.warning("No data found.")
         return
     if df.shape[1] == 2 and pd.api.types.is_numeric_dtype(df.iloc[:, 1]):
         fig = px.bar(df, x=df.columns[0], y=df.columns[1])
@@ -61,13 +75,13 @@ for i, turn in enumerate(st.session_state.history):
     with st.chat_message("assistant"):
         show_answer(turn, i)
 
-question = st.chat_input("Sawaal poochho, jaise: Which process has the most High severity CCFs?")
+question = st.chat_input("Ask a question, e.g. Which process has the most High severity CCFs?")
 
 if question:
     with st.chat_message("user"):
         st.write(question)
     with st.chat_message("assistant"):
-        with st.spinner("AI soch raha hai..."):
+        with st.spinner("Analyzing your question..."):
             turn = get_answer(question)
         st.session_state.history.append(turn)
         show_answer(turn, len(st.session_state.history) - 1)
