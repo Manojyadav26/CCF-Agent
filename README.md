@@ -27,4 +27,4 @@ Python, SQLite, pandas, Plotly, Streamlit, Google Gemini API
 
 ## Live demo
 
-[link yahan aayega]
+https://ccf-agent.streamlit.app
